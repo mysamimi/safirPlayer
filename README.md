@@ -2,14 +2,19 @@
 
 A professional multi-deck audio player built with React and Webpack, designed for broadcasters and live events. It supports concurrent playback, smooth volume transitions, and specialized mixing modes.
 
+
+![Safir Audio Player Interface](screenshots/player.png)
+
 ## Core Features
+
 
 - **Multi-Deck Architecture**: Play multiple audio tracks concurrently across separate decks.
 - **Smart Transitions**:
   - **Solo Mode**: Focus on one track while automatically fading out all other active decks.
   - **Dimming Mode**: Automatically lower (dim) the volume of background tracks when a specific "dim-enabled" track (like a narration) starts playing. Volume is restored once the track stops.
 - **Customizable Fading**: Precise control over fade-in and fade-out durations for every media file.
-- **State Persistence**: Real-time playback status tracking (Play, Stop, Dimmed, etc.) with visual feedback.
+- **Persistence**: Player state (active deck, playback status) is saved to `localStorage`, allowing audio to resume automatically even after a page reload.
+- **Modern Design**: A sleek, dark-mode interface built with CSS variables and glassmorphism (No Bootstrap).
 
 ## Installation & Setup
 
@@ -30,9 +35,12 @@ npm start
 ```
 The application will be served at [http://localhost:9001](http://localhost:9001).
 
-## Media Configuration
+## Configuration
 
-The player is configured via an `options` object in `index-dev.ejs` (or your main HTML entry point).
+### Media & Settings
+The player configuration is now located in `src/data.js`. You can edit this file to change the available tracks, volumes, and fade timings.
+
+**Hot Module Replacement (HMR)** is enabled for `src/data.js`. Use can edit values in this file and save; the player will update instantly without a full page reload, preserving your current audio playback.
 
 ### Media Object Properties
 
@@ -45,9 +53,9 @@ The player is configured via an `options` object in `index-dev.ejs` (or your mai
 | `solo` | Boolean | If true, stops all other decks when this starts. |
 | `dim` | Number | (Optional) Dim level for other decks (e.g., 0.2) when this track plays. |
 
-### Example Configuration
+### Example `src/data.js`
 ```javascript
-var options = {
+const options = {
   "deckCount": 2,
   "media": [
     {
@@ -57,21 +65,15 @@ var options = {
       "fade_out": 3000,
       "solo": false
     },
-    {
-      "filename": "Narration.wav",
-      "volume": 1.0,
-      "fade_in": 500,
-      "fade_out": 1000,
-      "solo": false,
-      "dim": 0.2
-    }
+    // ...
   ]
 };
+export default options;
 ```
 
 ## Adding Your Own Media
 1. Place your audio files (mp3, wav, m4a) into the `media/` directory.
-2. Update the `options.media` array in the entry file to include your new tracks.
+2. Update the `media` array in `src/data.js` to include your new tracks.
 
 ## Troubleshooting
 

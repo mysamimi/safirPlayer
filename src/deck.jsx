@@ -1,9 +1,6 @@
 import React, {
   useContext, useRef, useState, useEffect,
 } from 'react';
-import {
-  Container, Row, Col, Alert, Button, Badge,
-} from 'react-bootstrap';
 import { ContextPlayerState, ACTIONS } from './player-state';
 
 
@@ -49,7 +46,7 @@ export default (props) => {
   const volumeValue = Math.round((decks[index].media.volume || 0) * 100);
   const fadeIn = Math.round((decks[index].media.fade_in || 0) / 100) / 10;
   const fadeOut = Math.round((decks[index].media.fade_out || 0) / 100) / 10;
-  const src = decks[index].media.filename ? `media/${decks[index].media.filename}` : null;
+  const src = decks[index].media.filename ? `media/${decks[index].media.filename}` : undefined;
 
   const stepFadeIn = decks[index].media.volume / (decks[index].media.fade_in / 100);
   const stepFadeOut = decks[index].media.volume / (decks[index].media.fade_out / 100);
@@ -110,6 +107,17 @@ export default (props) => {
         dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
         setTick(0);
         setStop(10);
+        break;
+
+      case 'play':
+      case 'dimmed':
+        if (audioRef.current.paused) {
+          const targetVol = currentDeck.state === 'dimmed'
+            ? (currentDeck.media.dim ?? 0.2)
+            : (currentDeck.media.volume || 1);
+          audioRef.current.volume = targetVol;
+          audioRef.current.play().catch((e) => console.warn('Resume failed', e));
+        }
         break;
 
       default:
@@ -182,104 +190,109 @@ export default (props) => {
         break;
     }
   }, [tick]);
-  let badgeState = 'warning';
+
+  let badgeClass = 'badge-warning';
+  let statusClass = 'deck-status-default';
+
   switch (decks[index].state) {
     case 'play':
-      badgeState = 'danger';
+      badgeClass = 'badge-danger';
+      statusClass = 'deck-status-play';
       break;
     case 'stop':
-      badgeState = 'success';
+      badgeClass = 'badge-success';
+      statusClass = 'deck-status-stop';
       break;
     default:
+      badgeClass = 'badge-warning';
+      statusClass = 'deck-status-active'; // fades, dims, etc.
       break;
   }
+
   return (
-    <Alert variant="dark">
-      <Alert.Heading>
-        Deck
-        {' '}
-        {id}
-      </Alert.Heading>
-      <Container>
-        <Row>
-          <audio
-            ref={audioRef}
-            src={src}
-            onEnded={() => {
-              const newDecks = [...decks];
-              newDecks[index] = { ...newDecks[index], state: 'stop' };
-              dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
-            }}
-            onTimeUpdate={() => {
-              if (audioRef.current.duration > 0) {
-                const current = Math.ceil(audioRef.current.currentTime);
-                const duration = Math.ceil(audioRef.current.duration);
-                const remain = Math.ceil(audioRef.current.duration - audioRef.current.currentTime);
-                setTime({
-                  current,
-                  duration,
-                  remain,
-                });
-              }
-            }}
-          />
-        </Row>
-        <Row>
-          <Col>
-            <Button
-              variant="warning"
-              size="sm"
-              disabled={decks[index].state !== 'stop'}
-              onClick={() => {
-                const newDecks = [...decks];
-                newDecks[index] = { ...newDecks[index], state: 'fadeIn' };
-                dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
-              }}
-            >
-              Play
-            </Button>
-          </Col>
-          <Col>
-            <Button
-              variant="warning"
-              size="sm"
-              disabled={decks[index].state !== 'play'}
-              onClick={() => {
-                const newDecks = [...decks];
-                newDecks[index] = { ...newDecks[index], state: 'fadeOut' };
-                dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
-              }}
-            >
-              Stop
-            </Button>
-          </Col>
-          <Col>
-            <Badge variant={badgeState}>{decks[index].state}</Badge>
-          </Col>
-        </Row>
-        <Row>
-          <Col>
-            <Alert variant="success">
-              {name.replace('.mp3', '')}
-            </Alert>
-          </Col>
-          <Col>
-            <Badge variant={(time.remain < 30 ? 'danger' : 'info')}>{time.remain}</Badge>
-            <Badge variant="light">{time.current}</Badge>
-            <Badge variant="dark">{time.duration}</Badge>
-          </Col>
-        </Row>
-        <Row>
-          <Col>Volume</Col>
-          <Col>Fade In</Col>
-          <Col>Fade Out</Col>
-        </Row>
-        <Row>
-          <Col>{`${volumeValue}%`}</Col>
-          <Col>{`${fadeIn}s`}</Col>
-          <Col>{`${fadeOut}s`}</Col>
-        </Row>
-      </Container>
-    </Alert>
+    <div className={`glass-panel ${statusClass}`}>
+      <div className="deck-header">
+        <span>Deck {id}</span>
+        <span className={`badge ${badgeClass}`}>{decks[index].state}</span>
+      </div>
+
+      <audio
+        ref={audioRef}
+        src={src}
+        onEnded={() => {
+          const newDecks = [...decks];
+          newDecks[index] = { ...newDecks[index], state: 'stop' };
+          dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+        }}
+        onTimeUpdate={() => {
+          if (audioRef.current.duration > 0) {
+            const current = Math.ceil(audioRef.current.currentTime);
+            const duration = Math.ceil(audioRef.current.duration);
+            const remain = Math.ceil(audioRef.current.duration - audioRef.current.currentTime);
+            setTime({
+              current,
+              duration,
+              remain,
+            });
+          }
+        }}
+      />
+
+      <div className="deck-controls">
+        <button
+          type="button"
+          className="btn btn-warning"
+          disabled={decks[index].state !== 'stop'}
+          onClick={() => {
+            const newDecks = [...decks];
+            newDecks[index] = { ...newDecks[index], state: 'fadeIn' };
+            dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+          }}
+        >
+          Play
+        </button>
+        <button
+          type="button"
+          className="btn btn-warning"
+          disabled={decks[index].state !== 'play'}
+          onClick={() => {
+            const newDecks = [...decks];
+            newDecks[index] = { ...newDecks[index], state: 'fadeOut' };
+            dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+          }}
+        >
+          Stop
+        </button>
+      </div>
+
+      <div className="deck-info">
+        <span className="file-name">{name.replace('.mp3', '') || 'No Media'}</span>
+        <div className="time-badges">
+          <span className={`badge ${time.remain < 30 ? 'badge-danger' : 'badge-info'}`}>{time.remain}</span>
+          <span className="badge badge-dark">{time.current} / {time.duration}</span>
+        </div>
+      </div>
+
+      <div className="deck-stats">
+        <div>
+          <span className="stat-label">Volume</span>
+          <div className="stat-value">{`${volumeValue}%`}</div>
+        </div>
+        <div>
+          <span className="stat-label">Fade In</span>
+          <div className="stat-value">{`${fadeIn}s`}</div>
+        </div>
+        <div>
+          <span className="stat-label">Fade Out</span>
+          <div className="stat-value">{`${fadeOut}s`}</div>
+        </div>
+        {decks[index].media.dim !== undefined && (
+          <div>
+            <span className="stat-label">Dim</span>
+            <div className="stat-value">{`${Math.round(decks[index].media.dim * 100)}%`}</div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 };

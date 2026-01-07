@@ -1,6 +1,7 @@
 import root from 'window-or-global';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import './style.css';
 import Player from './player';
 
 export default (id, options) => {

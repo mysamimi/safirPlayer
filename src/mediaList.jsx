@@ -1,7 +1,4 @@
 import React, { useContext } from 'react';
-import {
-  Button, ListGroup, ButtonGroup, Badge, Row, Container, Col,
-} from 'react-bootstrap';
 import { ContextPlayerState, ACTIONS } from './player-state';
 
 /**
@@ -13,25 +10,28 @@ const Assign2DeckBtn = (props) => {
     state: { decks },
     dispatch,
   } = useContext(ContextPlayerState);
+
   const click = () => {
     const newDecks = [...decks];
     newDecks[index] = { ...newDecks[index], media };
     dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
   };
+
   const isDisabled = decks[index].state !== 'stop';
+
   return (
-    <Button
+    <button
+      type="button"
       disabled={isDisabled}
-      variant="success"
-      size="sm"
+      className="deck-btn"
       key={`Assign2DeckBtn-${index.toString()}`}
       onClick={click}
     >
       {index + 1}
-
-    </Button>
+    </button>
   );
 };
+
 /**
  * Component that renders a list of assignment buttons for all available decks.
  */
@@ -43,6 +43,7 @@ const Assign2Deck = (props) => {
   }
   return deckBtn;
 };
+
 /**
  * MediaList Component
  * Renders a list of available media files with buttons to assign them to playback decks.
@@ -53,21 +54,16 @@ export default (props) => {
 
   for (let i = 0; i < media.length; i += 1) {
     items.push(
-      <ListGroup.Item key={`${media[i].filename}-${i}`}>
-        <Container>
-          <Row>
-            <Col>
-              <Badge variant="secondary">{media[i].filename}</Badge>
-            </Col>
-            <Col>
-              <ButtonGroup aria-label="Actions">
-                <Assign2Deck media={media[i]} deckCount={deckCount} />
-              </ButtonGroup>
-            </Col>
-          </Row>
-        </Container>
-      </ListGroup.Item>,
+      <li className="media-item" key={`${media[i].filename}-${i}`}>
+        <span className="media-name" title={media[i].filename}>
+          {media[i].filename}
+        </span>
+        <div className="deck-btn-group">
+          <Assign2Deck media={media[i]} deckCount={deckCount} />
+        </div>
+      </li>,
     );
   }
-  return <ListGroup style={{ height: '800px', overflow: 'scroll' }}>{items}</ListGroup>;
+
+  return <ul className="media-list">{items}</ul>;
 };

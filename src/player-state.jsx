@@ -27,19 +27,46 @@ const ACTIONS = {
  * Reducer for handling state transitions
  */
 const reducer = (state, action) => {
+  let newState;
   switch (action.type) {
     case ACTIONS.assignDeck:
-      return { ...state, decks: [...action.payload] };
+      newState = { ...state, decks: [...action.payload] };
+      break;
     default:
       return state;
   }
+  // Persistence
+  try {
+    localStorage.setItem('safir_player_state_v1', JSON.stringify(newState));
+  } catch (e) {
+    console.warn('Failed to save state to localStorage', e);
+  }
+  return newState;
 };
 
 /**
  * Provider component that wraps the application and provides access to the player state.
  */
 const ContextPlayerStateProvider = (props) => {
-  const [state, dispatch] = React.useReducer(reducer, initialState(props));
+  // Initialize state from localStorage or default
+  const init = (initialProps) => {
+    try {
+      const saved = localStorage.getItem('safir_player_state_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Validating structure might be needed here, but assuming it's correct for now
+        if (parsed && parsed.decks && parsed.decks.length === initialProps.deckCount) {
+          // Resume state from localStorage (including playback)
+          return { decks: parsed.decks };
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load state from localStorage', e);
+    }
+    return initialState(initialProps);
+  };
+
+  const [state, dispatch] = React.useReducer(reducer, props, init);
   const value = { state, dispatch };
   const { children } = props;
   return <ContextPlayerState.Provider value={value}>{children}</ContextPlayerState.Provider>;

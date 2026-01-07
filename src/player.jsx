@@ -1,5 +1,4 @@
 import React from 'react';
-import { Container, Row, Col } from 'react-bootstrap';
 import { ContextPlayerStateProvider } from './player-state';
 import MediaList from './mediaList';
 import Deck from './deck';
@@ -7,7 +6,7 @@ import Deck from './deck';
 /**
  * Player Component
  * The main container for the Safir Audio Player.
- * It sets up the state provider and lays out the media list and audio decks in a grid.
+ * It sets up the state provider and lays out the media list and audio decks.
  */
 export default (props) => {
   const { options: { media, deckCount } } = props;
@@ -20,18 +19,16 @@ export default (props) => {
 
   return (
     <ContextPlayerStateProvider deckCount={deckCount}>
-      <Container>
-        <Row>
-          <Col md={4}>
-            <h4>Media Library</h4>
-            <MediaList media={media} deckCount={deckCount} />
-          </Col>
-          <Col md={8}>
-            <h4>Audio Decks</h4>
-            {decks}
-          </Col>
-        </Row>
-      </Container>
+      <div className="app-container">
+        <div className="media-column">
+          <h2 className="column-header">Media Library</h2>
+          <MediaList media={media} deckCount={deckCount} />
+        </div>
+        <div className="decks-column">
+          <h2 className="column-header">Audio Decks</h2>
+          {decks}
+        </div>
+      </div>
     </ContextPlayerStateProvider>
   );
 };

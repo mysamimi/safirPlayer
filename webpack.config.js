@@ -13,7 +13,7 @@ const autoprefixer = require('autoprefixer');
 module.exports = (env) => {
   const config = {
     entry: {
-      sfirPlayer: './src/app.jsx',
+      sfirPlayer: env.production ? './src/app.jsx' : './src/dev-entry.jsx',
     },
     output: {
       path: path.resolve(__dirname, 'dist'),
@@ -37,7 +37,7 @@ module.exports = (env) => {
           },
         },
         {
-          test: /\.scss$/,
+          test: /\.(sa|sc|c)ss$/,
           use: [
             !env.production ? 'style-loader' : MiniCssExtractPlugin.loader,
             {
@@ -47,10 +47,11 @@ module.exports = (env) => {
             {
               loader: 'postcss-loader',
               options: {
-                autoprefixer: {
-                  // browsers: ["last 2 versions"]
+                postcssOptions: {
+                  plugins: [
+                    autoprefixer,
+                  ],
                 },
-                plugins: () => [autoprefixer],
               },
             },
             {
@@ -85,11 +86,23 @@ module.exports = (env) => {
   };
   if (env.production) {
     config.mode = 'production';
+    config.plugins.push(new MiniCssExtractPlugin({
+      filename: '[name].[contenthash].css',
+    }));
   } else {
     config.mode = 'development';
     config.devServer = {
       static: {
         directory: path.join(__dirname, './'),
+        watch: {
+          ignored: [
+            /node_modules/,
+            /screenshots/,
+            /README\.md/,
+            /\.git/,
+            /\.gemini/,
+          ],
+        },
       },
       port: 9001,
       hot: true,
@@ -98,12 +111,19 @@ module.exports = (env) => {
       headers: {
         'Access-Control-Allow-Origin': '*',
       },
+      watchFiles: {
+        paths: ['src/**/*'],
+        options: {
+          usePolling: false,
+        },
+      },
     };
     config.devtool = 'eval-cheap-module-source-map';
     config.plugins.push(new HtmlWebpackPlugin({
       template: path.join(__dirname, 'src', 'index-dev.ejs'),
       hash: true,
       filename: 'index.html',
+      favicon: path.join(__dirname, 'src', 'favicon.png'),
     }));
   }
   return config;
