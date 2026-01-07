@@ -15,7 +15,7 @@ const initialState = ({ deckCount }) => {
   for (let i = 0; i < deckCount; i += 1) {
     decks.push({ media: {}, state: 'stop' });
   }
-  return { decks };
+  return { decks: [...decks] };
 };
 
 // Available actions for the state reducer
@@ -29,7 +29,7 @@ const ACTIONS = {
 const reducer = (state, action) => {
   switch (action.type) {
     case ACTIONS.assignDeck:
-      return { ...state, decks: action.payload };
+      return { ...state, decks: [...action.payload] };
     default:
       return state;
   }

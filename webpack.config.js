@@ -20,10 +20,11 @@ module.exports = (env) => {
       filename: env.production ? '[name].[chunkhash].js' : '[name].js',
       chunkFilename: env.production ? '[name].[chunkhash].js' : '[name].js',
       publicPath: '/',
-      library: '[name]',
-      libraryExport: 'default',
-      libraryTarget: 'umd',
-      umdNamedDefine: true,
+      library: {
+        name: '[name]',
+        type: 'umd',
+        export: 'default',
+      },
     },
     module: {
       rules: [
@@ -31,7 +32,7 @@ module.exports = (env) => {
           test: /\.(js|jsx)$/,
           exclude: /node_modules/,
           loader: 'babel-loader',
-          query: {
+          options: {
             plugins: ['lodash'],
           },
         },
@@ -41,11 +42,7 @@ module.exports = (env) => {
             !env.production ? 'style-loader' : MiniCssExtractPlugin.loader,
             {
               loader: 'css-loader',
-              options: {
-                minimize: {
-                  safe: true,
-                },
-              },
+              options: {},
             },
             {
               loader: 'postcss-loader',
@@ -63,30 +60,20 @@ module.exports = (env) => {
           ],
         },
         {
-          test: /\.(jpe?g|png|gif)$/i, // to support eg. background-image property
-          // loader: "file-loader",
-          loader: 'url-loader',
-          query: {
-            name: '[name].[ext]',
-            // outputPath: 'images/'
-            // the images will be emmited to public/assets/images/ folder
-            // the images will be put in the DOM <style> tag as eg.
-            // background: url(assets/images/image.png);
+          test: /\.(jpe?g|png|gif)$/i,
+          type: 'asset',
+          parser: {
+            dataUrlCondition: {
+              maxSize: 8192,
+            },
           },
-          exclude: /node_modules/,
         },
         {
-          test: /\.(woff(2)?|ttf|eot|svg)(\?v=[0-9]\.[0-9]\.[0-9])?$/, // to support @font-face rule
-          loader: 'url-loader',
-          query: {
-            limit: '10000',
-            name: '[name].[ext]',
-            outputPath: 'fonts/',
-            // the fonts will be emmited to public/assets/fonts/ folder
-            // the fonts will be put in the DOM <style> tag as eg.
-            // @font-face{ src:url(assets/fonts/font.ttf); }
+          test: /\.(woff(2)?|ttf|eot|svg)(\?v=[0-9]\.[0-9]\.[0-9])?$/,
+          type: 'asset/resource',
+          generator: {
+            filename: 'fonts/[name][ext]',
           },
-          exclude: /node_modules/,
         },
       ],
     },
@@ -101,38 +88,21 @@ module.exports = (env) => {
   } else {
     config.mode = 'development';
     config.devServer = {
-      contentBase: './',
-      // publicPath: '/',
+      static: {
+        directory: path.join(__dirname, './'),
+      },
       port: 9001,
       hot: true,
-      clientLogLevel: 'info',
-      inline: true,
-      overlay: true,
-      // open: true,
       host: '0.0.0.0',
-      disableHostCheck: true,
-      // proxy: {
-      //   "/aparat.com/": {
-      //     target: "https://www.aparat.com/",
-      //     pathRewrite: {
-      //       "^/aparat.com/": ""
-      //     },
-      //     logLevel: "debug",
-      //     changeOrigin: true,
-      //     secure: false
-      //   },
-      //   headers: {
-      //     "Access-Control-Allow-Origin": "*",
-      //     Referer: "https://www.aparat.com/"
-      //   }
-      // },
+      allowedHosts: 'all',
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+      },
     };
     config.devtool = 'eval-cheap-module-source-map';
-    config.plugins.push(new webpack.HotModuleReplacementPlugin());
     config.plugins.push(new HtmlWebpackPlugin({
       template: path.join(__dirname, 'src', 'index-dev.ejs'),
       hash: true,
-      // externalDependencies,
       filename: 'index.html',
     }));
   }

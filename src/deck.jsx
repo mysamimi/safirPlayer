@@ -46,156 +46,142 @@ export default (props) => {
   //   inProgress: false, step: 0, value: 0, stopPoint: 0,
   // });
   const name = decks[index].media.filename || '';
-  const volume = Math.round((decks[index].media.volume || 0) * 100);
+  const volumeValue = Math.round((decks[index].media.volume || 0) * 100);
   const fadeIn = Math.round((decks[index].media.fade_in || 0) / 100) / 10;
   const fadeOut = Math.round((decks[index].media.fade_out || 0) / 100) / 10;
-  const src = decks[index].media.filename ? `media/${decks[index].media.filename}` : '';
+  const src = decks[index].media.filename ? `media/${decks[index].media.filename}` : null;
 
   const stepFadeIn = decks[index].media.volume / (decks[index].media.fade_in / 100);
   const stepFadeOut = decks[index].media.volume / (decks[index].media.fade_out / 100);
-  switch (decks[index].state) {
-    case 'fadeIn':
-      // Prepare for fade-in: reset volume and start playback
-      audioRef.current.volume = 0;
-      audioRef.current.play();
-      decks[index].state = 'fadingIn';
 
-      // If this track is 'solo', fade out all other tracks
-      if (decks[index].media.solo) {
-        Object.keys(decks).forEach((i) => {
-          if (i !== index && decks[i].state === 'play') {
-            decks[i].state = 'fadeOut';
-          }
-        });
-      }
-      // If this track has a 'dim' value, dim all other active tracks
-      else if (typeof decks[index].media.dim === 'number') {
-        Object.keys(decks).forEach((i) => {
-          const deckId = parseInt(i, 10);
-          if (deckId !== index && (decks[i].state === 'play' || decks[i].state === 'dimmingOut')) {
-            decks[i].state = 'dimIn';
-            decks[i].dimmedBy = index;
-          }
-        });
-      }
-      dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-      setTick(0);
-      setStop(decks[index].media.fade_in / 100);
-      break;
+  useEffect(() => {
+    if (!audioRef.current) return;
+    const currentDeck = decks[index];
+    const newDecks = [...decks];
 
-    case 'fadingIn':
-      // Gradually increase volume until target volume is reached
-      if (tick <= stop) {
-        const targetedVilume = decks[index].media.volume;
-        const vol = audioRef.current.volume + stepFadeIn;
-        if (vol >= 1) {
-          audioRef.current.volume = 1;
-        } else if (vol <= targetedVilume) {
-          audioRef.current.volume = vol;
-        } else {
-          audioRef.current.volume = targetedVilume;
+    switch (currentDeck.state) {
+      case 'fadeIn':
+        audioRef.current.volume = 0;
+        audioRef.current.play().catch(e => console.error('Play failed:', e));
+        newDecks[index] = { ...currentDeck, state: 'fadingIn' };
+        if (currentDeck.media.solo) {
+          newDecks.forEach((d, i) => {
+            if (i !== index && d.state === 'play') {
+              newDecks[i] = { ...d, state: 'fadeOut' };
+            }
+          });
+        } else if (typeof currentDeck.media.dim === 'number') {
+          newDecks.forEach((d, i) => {
+            if (i !== index && (d.state === 'play' || d.state === 'dimmingOut')) {
+              newDecks[i] = { ...d, state: 'dimIn', dimmedBy: index };
+            }
+          });
         }
-      } else {
-        decks[index].state = 'play';
-        dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-      }
-      break;
+        dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+        setTick(0);
+        setStop(currentDeck.media.fade_in / 100);
+        break;
 
-    case 'fadeOut':
-      // Prepare for fade-out: set state and restoration logic
-      decks[index].state = 'fadingOut';
-      // If this track was dimming others, restore their volume
-      if (typeof decks[index].media.dim === 'number') {
-        Object.keys(decks).forEach((i) => {
-          const deckId = parseInt(i, 10);
-          if (deckId !== index && decks[i].dimmedBy === index) {
-            decks[i].state = 'dimOut';
-            delete decks[i].dimmedBy;
-          }
-        });
-      }
-      dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-      setTick(0);
-      setStop(decks[index].media.fade_out / 100);
-      break;
+      case 'fadeOut':
+        newDecks[index] = { ...currentDeck, state: 'fadingOut' };
+        if (typeof currentDeck.media.dim === 'number') {
+          newDecks.forEach((d, i) => {
+            if (i !== index && d.dimmedBy === index) {
+              const updatedDeck = { ...d, state: 'dimOut' };
+              delete updatedDeck.dimmedBy;
+              newDecks[i] = updatedDeck;
+            }
+          });
+        }
+        dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+        setTick(0);
+        setStop(currentDeck.media.fade_out / 100);
+        break;
 
-    case 'fadingOut':
-      // Gradually decrease volume until audio is stopped
-      if (tick <= stop) {
-        const vol = audioRef.current.volume - stepFadeOut;
-        if (vol < 0) {
-          audioRef.current.volume = 0;
-        } else if (vol >= 0) {
-          audioRef.current.volume = vol;
+      case 'dimIn':
+        newDecks[index] = { ...currentDeck, state: 'dimmingIn' };
+        dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+        setTick(0);
+        setStop(10);
+        break;
+
+      case 'dimOut':
+        newDecks[index] = { ...currentDeck, state: 'dimmingOut' };
+        dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+        setTick(0);
+        setStop(10);
+        break;
+
+      default:
+        break;
+    }
+  }, [decks[index].state]);
+
+  useEffect(() => {
+    if (!audioRef.current) return;
+    const currentDeck = decks[index];
+    const newDecks = [...decks];
+
+    switch (currentDeck.state) {
+      case 'fadingIn':
+        if (tick <= stop) {
+          const targetedVolume = currentDeck.media.volume || 1;
+          const vol = audioRef.current.volume + stepFadeIn;
+          audioRef.current.volume = Math.min(vol, targetedVolume);
         } else {
-          audioRef.current.volume = 0;
-          decks[index].state = 'stop';
-          dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+          newDecks[index] = { ...currentDeck, state: 'play' };
+          dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+        }
+        break;
+
+      case 'fadingOut':
+        if (tick <= stop) {
+          const vol = audioRef.current.volume - stepFadeOut;
+          if (vol <= 0) {
+            audioRef.current.volume = 0;
+            audioRef.current.pause();
+            newDecks[index] = { ...currentDeck, state: 'stop' };
+            dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
+          } else {
+            audioRef.current.volume = vol;
+          }
+        } else {
           audioRef.current.pause();
+          newDecks[index] = { ...currentDeck, state: 'stop' };
+          dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
         }
-      } else {
-        decks[index].state = 'stop';
-        dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-        audioRef.current.pause();
-      }
-      break;
+        break;
 
-    case 'dimIn':
-      // Prepare for dimming transition
-      decks[index].state = 'dimmingIn';
-      dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-      setTick(0);
-      setStop(10); // 1s dimming duration
-      break;
-
-    case 'dimmingIn': {
-      // Gradually decrease volume to the 'dim' level of the triggering track
-      const dimmingDeck = decks[decks[index].dimmedBy];
-      const dimLevel = (dimmingDeck && dimmingDeck.media && typeof dimmingDeck.media.dim === 'number') ? dimmingDeck.media.dim : 0.2;
-      const stepDimIn = (decks[index].media.volume - dimLevel) / 10;
-      if (tick <= stop) {
-        const vol = audioRef.current.volume - stepDimIn;
-        if (vol <= dimLevel) {
-          audioRef.current.volume = dimLevel;
+      case 'dimmingIn': {
+        const dimmingDeck = decks[currentDeck.dimmedBy];
+        const dimLevel = dimmingDeck?.media?.dim ?? 0.2;
+        const stepDimIn = (currentDeck.media.volume - dimLevel) / 10;
+        if (tick <= stop) {
+          const vol = audioRef.current.volume - stepDimIn;
+          audioRef.current.volume = Math.max(vol, dimLevel);
         } else {
-          audioRef.current.volume = vol;
+          newDecks[index] = { ...currentDeck, state: 'dimmed' };
+          dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
         }
-      } else {
-        decks[index].state = 'dimmed';
-        dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+        break;
       }
-      break;
-    }
 
-    case 'dimOut':
-      // Prepare for volume restoration transition
-      decks[index].state = 'dimmingOut';
-      dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-      setTick(0);
-      setStop(10); // 1s restore duration
-      break;
-
-    case 'dimmingOut': {
-      // Gradually restore volume to the original target volume
-      const targetedVolume = decks[index].media.volume;
-      const stepDimOut = (targetedVolume - audioRef.current.volume) / 10;
-      if (tick <= stop) {
-        const vol = audioRef.current.volume + stepDimOut;
-        if (vol >= targetedVolume) {
-          audioRef.current.volume = targetedVolume;
+      case 'dimmingOut': {
+        const targetedVolume = currentDeck.media.volume || 1;
+        const stepDimOut = (targetedVolume - audioRef.current.volume) / 10;
+        if (tick <= stop) {
+          const vol = audioRef.current.volume + stepDimOut;
+          audioRef.current.volume = Math.min(vol, targetedVolume);
         } else {
-          audioRef.current.volume = vol;
+          newDecks[index] = { ...currentDeck, state: 'play' };
+          dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
         }
-      } else {
-        decks[index].state = 'play';
-        dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+        break;
       }
-      break;
+      default:
+        break;
     }
-
-    default:
-      break;
-  }
+  }, [tick]);
   let badgeState = 'warning';
   switch (decks[index].state) {
     case 'play':
@@ -220,8 +206,9 @@ export default (props) => {
             ref={audioRef}
             src={src}
             onEnded={() => {
-              decks[index].state = 'stop';
-              dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+              const newDecks = [...decks];
+              newDecks[index] = { ...newDecks[index], state: 'stop' };
+              dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
             }}
             onTimeUpdate={() => {
               if (audioRef.current.duration > 0) {
@@ -244,8 +231,9 @@ export default (props) => {
               size="sm"
               disabled={decks[index].state !== 'stop'}
               onClick={() => {
-                decks[index].state = 'fadeIn';
-                dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+                const newDecks = [...decks];
+                newDecks[index] = { ...newDecks[index], state: 'fadeIn' };
+                dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
               }}
             >
               Play
@@ -257,8 +245,9 @@ export default (props) => {
               size="sm"
               disabled={decks[index].state !== 'play'}
               onClick={() => {
-                decks[index].state = 'fadeOut';
-                dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+                const newDecks = [...decks];
+                newDecks[index] = { ...newDecks[index], state: 'fadeOut' };
+                dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
               }}
             >
               Stop
@@ -286,7 +275,7 @@ export default (props) => {
           <Col>Fade Out</Col>
         </Row>
         <Row>
-          <Col>{`${volume}%`}</Col>
+          <Col>{`${volumeValue}%`}</Col>
           <Col>{`${fadeIn}s`}</Col>
           <Col>{`${fadeOut}s`}</Col>
         </Row>

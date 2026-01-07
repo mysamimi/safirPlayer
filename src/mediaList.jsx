@@ -14,8 +14,9 @@ const Assign2DeckBtn = (props) => {
     dispatch,
   } = useContext(ContextPlayerState);
   const click = () => {
-    decks[index].media = media;
-    dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
+    const newDecks = [...decks];
+    newDecks[index] = { ...newDecks[index], media };
+    dispatch({ type: ACTIONS.assignDeck, payload: newDecks });
   };
   const isDisabled = decks[index].state !== 'stop';
   return (
@@ -52,7 +53,7 @@ export default (props) => {
 
   for (let i = 0; i < media.length; i += 1) {
     items.push(
-      <ListGroup.Item key={media[i].filename}>
+      <ListGroup.Item key={`${media[i].filename}-${i}`}>
         <Container>
           <Row>
             <Col>
