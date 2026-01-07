@@ -7,39 +7,11 @@ import {
 import { ContextPlayerState, ACTIONS } from './player-state';
 
 
-// const fader = (startPoint, stopPoint, step, isIn) => {
-//   const [value, setValue] = React.useState(startPoint);
-
-//   const fadeIn = () => {
-//     const newVal = value + step;
-//     if (step > 0 && newVal < stopPoint) {
-//       setValue(newVal);
-//     }
-//   };
-//   const fadeOut = () => {
-//     const newVal = value - step;
-//     if (step > 0 && newVal > stopPoint) {
-//       setValue(newVal);
-//     }
-//   };
-//   useEffect(() => {
-//     const timerID = setInterval(
-//       () => {
-//         if (isIn) {
-//           fadeIn();
-//         } else {
-//           fadeOut();
-//         }
-//       }, 1000,
-//     );
-//     return function cleanup() {
-//       clearInterval(timerID);
-//     };
-//   });
-
-//   return value;
-// };
-
+/**
+ * Deck Component
+ * Represents an individual audio player deck with playback controls,
+ * volume transitions (fade in/out), and dimming functionality.
+ */
 export default (props) => {
   const { id } = props;
   const index = id - 1;
@@ -55,23 +27,19 @@ export default (props) => {
     remain: '-',
     duration: '-',
   });
+
+  // Ticker for handling smooth volume transitions (1 tick = 100ms)
   useEffect(
     () => {
       const timer1 = setInterval(() => {
         setTick(prevTick => prevTick + 1);
-        // if (typeof tick === 'function') {
-        //   tick();
-        // } else {
-        //   console.log('not function!', tick);
-        // }
       }, 100);
 
-      // this will clear Timeout when component unmont like in willComponentUnmount
       return () => {
         clearInterval(timer1);
       };
     },
-    [], // useEffect will run only one time
+    [],
   );
 
   // const [progress, setProgress] = useState({
@@ -87,19 +55,21 @@ export default (props) => {
   const stepFadeOut = decks[index].media.volume / (decks[index].media.fade_out / 100);
   switch (decks[index].state) {
     case 'fadeIn':
+      // Prepare for fade-in: reset volume and start playback
       audioRef.current.volume = 0;
       audioRef.current.play();
       decks[index].state = 'fadingIn';
-      // dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
 
-      // console.log('checkPlay fadeIn', decks.length, decks[index].state);
+      // If this track is 'solo', fade out all other tracks
       if (decks[index].media.solo) {
         Object.keys(decks).forEach((i) => {
           if (i !== index && decks[i].state === 'play') {
             decks[i].state = 'fadeOut';
           }
         });
-      } else if (typeof decks[index].media.dim === 'number') {
+      }
+      // If this track has a 'dim' value, dim all other active tracks
+      else if (typeof decks[index].media.dim === 'number') {
         Object.keys(decks).forEach((i) => {
           const deckId = parseInt(i, 10);
           if (deckId !== index && (decks[i].state === 'play' || decks[i].state === 'dimmingOut')) {
@@ -111,22 +81,10 @@ export default (props) => {
       dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
       setTick(0);
       setStop(decks[index].media.fade_in / 100);
-
-      // setTick(() => {
-      //   console.log('vol', audioRef.current.volume, step, decks[index].media);
-      //   audioRef.current.volume += step;
-      //   if (audioRef.current.volume >= decks[index].media.volume) {
-      //     decks[index].state = 'play';
-      //     dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
-      //     setTick(initTick);
-      //   }
-      // });
-      // setProgress({
-      //   inProgress: true, step, value: 0, stopPoint: decks[index].media.volume,
-      // });
-
       break;
+
     case 'fadingIn':
+      // Gradually increase volume until target volume is reached
       if (tick <= stop) {
         const targetedVilume = decks[index].media.volume;
         const vol = audioRef.current.volume + stepFadeIn;
@@ -142,8 +100,11 @@ export default (props) => {
         dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
       }
       break;
+
     case 'fadeOut':
+      // Prepare for fade-out: set state and restoration logic
       decks[index].state = 'fadingOut';
+      // If this track was dimming others, restore their volume
       if (typeof decks[index].media.dim === 'number') {
         Object.keys(decks).forEach((i) => {
           const deckId = parseInt(i, 10);
@@ -156,9 +117,10 @@ export default (props) => {
       dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
       setTick(0);
       setStop(decks[index].media.fade_out / 100);
-
       break;
+
     case 'fadingOut':
+      // Gradually decrease volume until audio is stopped
       if (tick <= stop) {
         const vol = audioRef.current.volume - stepFadeOut;
         if (vol < 0) {
@@ -177,14 +139,17 @@ export default (props) => {
         audioRef.current.pause();
       }
       break;
+
     case 'dimIn':
+      // Prepare for dimming transition
       decks[index].state = 'dimmingIn';
       dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
       setTick(0);
       setStop(10); // 1s dimming duration
-
       break;
+
     case 'dimmingIn': {
+      // Gradually decrease volume to the 'dim' level of the triggering track
       const dimmingDeck = decks[decks[index].dimmedBy];
       const dimLevel = (dimmingDeck && dimmingDeck.media && typeof dimmingDeck.media.dim === 'number') ? dimmingDeck.media.dim : 0.2;
       const stepDimIn = (decks[index].media.volume - dimLevel) / 10;
@@ -201,14 +166,17 @@ export default (props) => {
       }
       break;
     }
+
     case 'dimOut':
+      // Prepare for volume restoration transition
       decks[index].state = 'dimmingOut';
       dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
       setTick(0);
       setStop(10); // 1s restore duration
-
       break;
+
     case 'dimmingOut': {
+      // Gradually restore volume to the original target volume
       const targetedVolume = decks[index].media.volume;
       const stepDimOut = (targetedVolume - audioRef.current.volume) / 10;
       if (tick <= stop) {

@@ -4,6 +4,9 @@ import {
 } from 'react-bootstrap';
 import { ContextPlayerState, ACTIONS } from './player-state';
 
+/**
+ * Button component for assigning a media file to a specific deck.
+ */
 const Assign2DeckBtn = (props) => {
   const { media, index } = props;
   const {
@@ -14,7 +17,6 @@ const Assign2DeckBtn = (props) => {
     decks[index].media = media;
     dispatch({ type: ACTIONS.assignDeck, payload: { ...decks } });
   };
-  // debugger;
   const isDisabled = decks[index].state !== 'stop';
   return (
     <Button
@@ -29,7 +31,9 @@ const Assign2DeckBtn = (props) => {
     </Button>
   );
 };
-
+/**
+ * Component that renders a list of assignment buttons for all available decks.
+ */
 const Assign2Deck = (props) => {
   const { media, deckCount } = props;
   const deckBtn = [];
@@ -38,7 +42,10 @@ const Assign2Deck = (props) => {
   }
   return deckBtn;
 };
-
+/**
+ * MediaList Component
+ * Renders a list of available media files with buttons to assign them to playback decks.
+ */
 export default (props) => {
   const { media, deckCount } = props;
   const items = [];
