@@ -27,6 +27,12 @@ const options = {
             "filename": "Titraj_Beyragh_1401_Mastering_003_MP3_320kbps.mp3"
         }, {
             "solo": true,
+            "volume": 1,
+            "fade_in": 1000,
+            "fade_out": 1000,
+            "filename": "Titraj Mahdi.mp3"
+        }, {
+            "solo": true,
             "volume": 0.06,
             "fade_in": 1000,
             "fade_out": 200,
@@ -65,8 +71,14 @@ const options = {
             "solo": true,
             "volume": 0.95,
             "fade_in": 200,
-            "fade_out": 3000,
+            "fade_out": 1000,
             "filename": "1402 Ehragh.mp3"
+        }, {
+            "solo": true,
+            "volume": 0.95,
+            "fade_in": 1000,
+            "fade_out": 2000,
+            "filename": "1402 Ehragh-end.mp3"
         }, {
             "solo": false,
             "volume": 0.75,
@@ -105,7 +117,7 @@ const options = {
             "filename": "16-yabn taha.mp3"
         }, {
             "solo": false,
-            "volume": 0.40,
+            "volume": 0.70,
             "fade_in": 1000,
             "fade_out": 4000,
             "filename": "seyed-ezafeh.mp3"
@@ -118,10 +130,16 @@ const options = {
             "filename": "Naration EXT.wav",
         }, {
             "solo": true,
-            "volume": 0.80,
+            "volume": 0.95,
             "fade_in": 1000,
             "fade_out": 4000,
-            "filename": "faraj HosseinHaghighi.mp3"
+            "filename": "faraj sedghi.mp3"
+        }, {
+            "solo": true,
+            "volume": 0.95,
+            "fade_in": 1000,
+            "fade_out": 4000,
+            "filename": "سلام زیارت عاشورا.mp3"
         }, {
             "solo": true,
             "volume": 1,
